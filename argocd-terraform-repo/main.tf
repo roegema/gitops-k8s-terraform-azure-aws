@@ -1,14 +1,18 @@
-resource "kubernetes_namespace" "argocd" {
+resource "kubernetes_namespace_v1" "argocd" {
   metadata {
     name = "argocd"
   }
 }
 
 resource "null_resource" "install_argocd" {
-  depends_on = [kubernetes_namespace.argocd]
+  depends_on = [kubernetes_namespace_v1.argocd]
 
   provisioner "local-exec" {
     command = "kubectl --context ${var.kube_context} apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml"
+  }
+
+  triggers = {
+    always_run = "${timestamp()}"
   }
 }
 

@@ -2,6 +2,12 @@
 
 Shared variables (`CLUSTER`, `CONTEXT`) are defined in `config.sh` and sourced by every script. Passwords and tokens go in the git-ignored `secrets.sh`, which is also sourced by every script. Copy `secrets.sh.example` to `secrets.sh` to start.
 
+## Run all phases at once
+
+Run `./deploy-all.sh [plan|apply]` (default: `apply`) from the repo root. It chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. All phases are idempotent, so re-running is safe.
+
+Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
+
 ## Create kind cluster
 
 Run `./create-cluster.sh` from the repo root. It creates the `gitops-lab` kind cluster, or starts it if it already exists, and sets the kube context to `kind-gitops-lab`.

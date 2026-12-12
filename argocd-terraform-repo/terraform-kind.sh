@@ -27,8 +27,12 @@ if ! kubectl config get-contexts -o name | grep -qx "${CONTEXT}"; then
 fi
 
 wait_for_argocd_password() {
+  if ! kubectl --context "${CONTEXT}" -n argocd rollout status deployment/argocd-server --timeout=300s >&2; then
+    echo "Error: argocd-server not ready; inspect with 'kubectl -n argocd get pods'." >&2
+    return 1
+  fi
   local password=""
-  for _ in $(seq 1 60); do
+  for _ in $(seq 1 12); do
     password=$(kubectl --context "${CONTEXT}" -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || true)
     if [[ -n "${password}" ]]; then
       printf '%s' "${password}"
@@ -55,4 +59,5 @@ if [[ "${ACTION}" == "apply" ]]; then
   printf 'export ARGOCD_ADMIN_PASSWORD="%s"\n' "${password}" >> "${tmp}"
   mv "${tmp}" "${secrets}"
   echo "ARGOCD_ADMIN_PASSWORD written to secrets.sh"
+  echo "Open ArgoCD: kubectl -n argocd port-forward svc/argocd-server 8080:443, then https://localhost:8080 (user 'admin')"
 fi
