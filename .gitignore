@@ -1,1 +1,8 @@
 __ asecurityguru*
+secrets.sh
+.terraform
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+

@@ -1,1 +1,35 @@
-# gitops-k8s-terraform-azure-aws
+# Udemy course 'GitOps with Kubernetes (K8S), Terraform, Azure and AWS'
+
+Shared variables (`CLUSTER`, `CONTEXT`) are defined in `config.sh` and sourced by every script. Passwords and tokens go in the git-ignored `secrets.sh`, which is also sourced by every script. Copy `secrets.sh.example` to `secrets.sh` to start.
+
+## Run all phases at once
+
+Run `./deploy-all.sh [plan|apply]` (default: `apply`) from the repo root. It chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. All phases are idempotent, so re-running is safe.
+
+Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
+
+## Create kind cluster
+
+Run `./create-cluster.sh` from the repo root. It creates the `gitops-lab` kind cluster, or starts it if it already exists, and sets the kube context to `kind-gitops-lab`.
+
+Requirements: Docker running, `kind` and `kubectl` installed.
+
+## Setup cluster with terraform
+
+Run `terraform-infra-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It runs `init` and then the chosen command for `kind.tf`.
+
+Requirements: `tofu` or `terraform` installed, and the `kind-gitops-lab` context present (run `create-cluster.sh` first).
+
+## Deploy ArgoCD to kind
+
+Run `argocd-terraform-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It installs ArgoCD in the `argocd` namespace and patches `argocd-server` to `NodePort`.
+
+Requirements: same as the Terraform step above, with the cluster running.
+
+The initial admin password is written to `ARGOCD_ADMIN_PASSWORD` in `secrets.sh` on apply. To read it again:
+
+```
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+```
+
+Open the UI with `kubectl -n argocd port-forward svc/argocd-server 8080:443`, then go to https://localhost:8080 (user `admin`).
