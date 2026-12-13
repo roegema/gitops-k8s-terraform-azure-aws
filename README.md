@@ -4,7 +4,7 @@ Shared variables (`CLUSTER`, `CONTEXT`) are defined in `config.sh` and sourced b
 
 ## Run all phases at once
 
-Run `./deploy-all.sh [plan|apply]` (default: `apply`) from the repo root. It chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. All phases are idempotent, so re-running is safe.
+Run `./manage-setup.sh [deploy|plan|undeploy]` (default: `deploy`) from the repo root. `deploy` chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. `undeploy` reverses everything: it destroys the ArgoCD and infra resources with Terraform and then deletes the kind cluster (`kind delete cluster`). All phases are idempotent, so re-running is safe.
 
 Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
 
