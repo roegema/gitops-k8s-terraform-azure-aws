@@ -1,6 +1,6 @@
 # Agent instructions
 
-Mirrors `.github/copilot-instructions.md` so all agents (Copilot, Vibe, ...) pick up the same rules automatically.
+Single source for all agents (Copilot, Vibe, ...). `.github/copilot-instructions.md` is a symlink to this file.
 
 - Write all text in English: code, comments, log and error messages, documentation, and descriptions.
 - Keep comments to one short line, and only when the code cannot explain itself.
