@@ -14,15 +14,17 @@ The `stop` action only requires Docker.
 
 ## Create kind cluster
 
-Run `00.kind/create-cluster.sh`. It creates the `gitops-lab` kind cluster, or starts it if it already exists, and sets the kube context to `kind-gitops-lab`.
+Run `00.kind/create-cluster.sh`. It creates the `gitops-lab` kind cluster using `00.kind/kind.yaml`, or starts it if it already exists, and sets the kube context to `kind-gitops-lab`. This step does not run Terraform.
 
 Before starting the target cluster, the script stops the Docker nodes of all other kind clusters without deleting them. This also happens when running `./manage-infra-base.sh plan`; restart the other clusters when needed.
 
-Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
+New clusters map localhost ports 80 and 443 to the control-plane node for ingress. These ports must be available; rootless Docker may require additional configuration for ports below 1024. Existing clusters do not acquire new port mappings: recreate the cluster after backing up any data that must be kept.
+
+Requirements: Docker running, `kind` and `kubectl` installed.
 
 ## Setup cluster with terraform
 
-Run `04.terraform-infra-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It runs `init` and then the chosen command for `kind.tf`.
+Run `04.terraform-infra-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It runs `init` and then the chosen command for `kind.tf`. Terraform installs the Traefik Ingress controller and routes `http://demo.localhost/` to the demo NGINX service. HTTPS port 443 is available for future TLS routes; no certificate is configured.
 
 Requirements: `tofu` or `terraform` installed, and the `kind-gitops-lab` context present (run `00.kind/create-cluster.sh` first).
 

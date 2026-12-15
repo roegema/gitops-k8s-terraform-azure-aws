@@ -11,11 +11,6 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v terraform >/dev/null 2>&1 && ! command -v tofu >/dev/null 2>&1; then
-  SetError "Neither OpenTofu (tofu) nor Terraform is installed."
-  exit 1
-fi
-
 if [[ -z "${CLUSTER}" ]]; then
   SetError "CLUSTER is not set."
   exit 1
@@ -60,19 +55,7 @@ if grep -Fxq -- "${CLUSTER}" <<< "${clusters}"; then
   fi
 else
   SetInfo "Cluster '${CLUSTER}' does not exist, creating it."
-  config=$(mktemp "${TMPDIR:-/tmp}/kind-${CLUSTER}.XXXXXX.yaml")
-  trap 'rm -f "${config}"' EXIT
-
-  cat > "${config}" <<'EOF'
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-
-nodes:
-  - role: control-plane
-  - role: worker
-EOF
-
-  kind create cluster --name "${CLUSTER}" --config "${config}"
+  kind create cluster --name "${CLUSTER}" --config "${SCRIPT_DIR}/kind.yaml"
 fi
 
 kind get clusters
