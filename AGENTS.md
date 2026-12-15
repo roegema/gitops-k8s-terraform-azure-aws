@@ -14,4 +14,4 @@ Single source for all agents (Copilot, Vibe, ...). `.github/copilot-instructions
 - All variables from `config.sh` are used everywhere: Terraform, and any other config or files we create. Terraform wrapper scripts export them as `TF_VAR_<name>`, and Terraform files declare matching `variable` blocks with the same name.
 - Check preconditions (Docker running, required tools installed, kube context present) and exit with a clear error on failure.
 - Update the repo-root `README.md` on every change, not only when scripts are added or renamed.
-- The repo-root `manage-infra-base.sh` chains all phases (cluster, infra, ArgoCD) for `deploy` and tears them down for `undeploy`; add every new phase script to it in the right order.
+- The repo-root `manage-infra-base.sh` chains all phases (cluster, infra, ArgoCD) for `deploy`, stops cluster nodes without deleting resources for `stop`, and tears everything down for `undeploy`; add every new phase script to it in the right order.

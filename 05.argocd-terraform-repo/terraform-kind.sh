@@ -4,12 +4,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../config.sh"
 source "${SCRIPT_DIR}/../secrets.sh"
+source "${SCRIPT_DIR}/../shared.sh"
 export TF_VAR_kube_context="${CONTEXT}"
 
 ACTION="${1:-apply}"
 case "${ACTION}" in
   plan|apply|destroy) ;;
-  *) echo "Usage: $0 [plan|apply|destroy]" >&2; exit 1 ;;
+  *) SetError "Usage: $0 [plan|apply|destroy]"; exit 1 ;;
 esac
 
 if command -v tofu >/dev/null 2>&1; then
@@ -17,18 +18,22 @@ if command -v tofu >/dev/null 2>&1; then
 elif command -v terraform >/dev/null 2>&1; then
   TF="terraform"
 else
-  echo "Error: neither opentofu (tofu) nor terraform is installed." >&2
+  SetError "Neither OpenTofu (tofu) nor Terraform is installed."
   exit 1
 fi
 
-if ! kubectl config get-contexts -o name | grep -qx "${CONTEXT}"; then
-  echo "Error: kube context '${CONTEXT}' not found, run 00.kind/create-cluster.sh first." >&2
+if ! contexts=$(kubectl config get-contexts -o name); then
+  SetError "Could not list kube contexts."
+  exit 1
+fi
+if ! grep -Fxq -- "${CONTEXT}" <<< "${contexts}"; then
+  SetError "Kube context '${CONTEXT}' not found, run 00.kind/create-cluster.sh first."
   exit 1
 fi
 
 wait_for_argocd_password() {
   if ! kubectl --context "${CONTEXT}" -n argocd rollout status deployment/argocd-server --timeout=300s >&2; then
-    echo "Error: argocd-server not ready; inspect with 'kubectl -n argocd get pods'." >&2
+    SetError "argocd-server not ready; inspect with 'kubectl -n argocd get pods'."
     return 1
   fi
   local password=""
@@ -52,12 +57,12 @@ else
 fi
 
 if [[ "${ACTION}" == "apply" ]]; then
-  password=$(wait_for_argocd_password) || { echo "Error: ArgoCD initial admin secret not found." >&2; exit 1; }
+  password=$(wait_for_argocd_password) || { SetError "ArgoCD initial admin secret not found."; exit 1; }
   secrets="${SCRIPT_DIR}/../secrets.sh"
   tmp=$(mktemp)
   grep -v '^export ARGOCD_ADMIN_PASSWORD=' "${secrets}" > "${tmp}" || true
   printf 'export ARGOCD_ADMIN_PASSWORD="%s"\n' "${password}" >> "${tmp}"
   mv "${tmp}" "${secrets}"
-  echo "ARGOCD_ADMIN_PASSWORD written to secrets.sh"
-  echo "Open ArgoCD: kubectl -n argocd port-forward svc/argocd-server 8080:443, then https://localhost:8080 (user 'admin')"
+  SetInfo "ARGOCD_ADMIN_PASSWORD written to secrets.sh"
+  SetInfo "Open ArgoCD: kubectl -n argocd port-forward svc/argocd-server 8080:443, then https://localhost:8080 (user 'admin')"
 fi

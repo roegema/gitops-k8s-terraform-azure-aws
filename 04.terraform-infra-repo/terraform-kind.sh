@@ -4,12 +4,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../config.sh"
 source "${SCRIPT_DIR}/../secrets.sh"
+source "${SCRIPT_DIR}/../shared.sh"
 export TF_VAR_kube_context="${CONTEXT}"
 
 ACTION="${1:-apply}"
 case "${ACTION}" in
   plan|apply|destroy) ;;
-  *) echo "Usage: $0 [plan|apply|destroy]" >&2; exit 1 ;;
+  *) SetError "Usage: $0 [plan|apply|destroy]"; exit 1 ;;
 esac
 
 if command -v tofu >/dev/null 2>&1; then
@@ -17,12 +18,16 @@ if command -v tofu >/dev/null 2>&1; then
 elif command -v terraform >/dev/null 2>&1; then
   TF="terraform"
 else
-  echo "Error: neither opentofu (tofu) nor terraform is installed." >&2
+  SetError "Neither OpenTofu (tofu) nor Terraform is installed."
   exit 1
 fi
 
-if ! kubectl config get-contexts -o name | grep -qx "${CONTEXT}"; then
-  echo "Error: kube context '${CONTEXT}' not found, run 00.kind/create-cluster.sh first." >&2
+if ! contexts=$(kubectl config get-contexts -o name); then
+  SetError "Could not list kube contexts."
+  exit 1
+fi
+if ! grep -Fxq -- "${CONTEXT}" <<< "${contexts}"; then
+  SetError "Kube context '${CONTEXT}' not found, run 00.kind/create-cluster.sh first."
   exit 1
 fi
 

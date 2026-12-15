@@ -3,18 +3,22 @@
 Shared variables (`CLUSTER`, `CONTEXT`) are defined in `config.sh` and sourced by every script. Passwords and tokens go in the git-ignored `secrets.sh`, which is also sourced by every script. Copy `secrets.sh.example` to `secrets.sh` to start.
 
 All scripts are written to work on both macOS and Linux Mint.
+Shell output formatting is shared through `shared.sh`.
 
 ## Run all phases at once
 
-Run `./manage-infra-base.sh [deploy|plan|undeploy]` (default: `deploy`) from the repo root. `deploy` chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. `undeploy` reverses everything: it destroys the ArgoCD and infra resources with Terraform and then deletes the kind cluster (`kind delete cluster`). All phases are idempotent, so re-running is safe.
+Run `./manage-infra-base.sh [deploy|plan|stop|undeploy]` (default: `deploy`) from the repo root. `deploy` chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. `stop` stops the cluster's running Docker nodes without deleting them or destroying Terraform resources; run `deploy` to start them again. `undeploy` reverses everything: it destroys the ArgoCD and infra resources with Terraform and then deletes the kind cluster (`kind delete cluster`). All phases are idempotent, so re-running is safe.
 
 Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
+The `stop` action only requires Docker.
 
 ## Create kind cluster
 
 Run `00.kind/create-cluster.sh`. It creates the `gitops-lab` kind cluster, or starts it if it already exists, and sets the kube context to `kind-gitops-lab`.
 
-Requirements: Docker running, `kind` and `kubectl` installed.
+Before starting the target cluster, the script stops the Docker nodes of all other kind clusters without deleting them. This also happens when running `./manage-infra-base.sh plan`; restart the other clusters when needed.
+
+Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
 
 ## Setup cluster with terraform
 
