@@ -2,8 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/config.sh"
-source "${SCRIPT_DIR}/secrets.sh"
+source "${SCRIPT_DIR}/../config.sh"
+source "${SCRIPT_DIR}/../secrets.sh"
 
 if ! docker info >/dev/null 2>&1; then
   echo "Error: Docker is not running." >&2
@@ -11,7 +11,7 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 if ! command -v terraform >/dev/null 2>&1 && ! command -v tofu >/dev/null 2>&1; then
-  echo "Error: neither terraform nor opentofu (tofu) is installed." >&2
+  echo "Error: neither terraform nor opentofu (or tofu on Linux) is installed." >&2
   exit 1
 fi
 

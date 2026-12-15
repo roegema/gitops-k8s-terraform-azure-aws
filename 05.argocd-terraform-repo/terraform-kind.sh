@@ -22,7 +22,7 @@ else
 fi
 
 if ! kubectl config get-contexts -o name | grep -qx "${CONTEXT}"; then
-  echo "Error: kube context '${CONTEXT}' not found, run create-cluster.sh first." >&2
+  echo "Error: kube context '${CONTEXT}' not found, run 00.kind/create-cluster.sh first." >&2
   exit 1
 fi
 

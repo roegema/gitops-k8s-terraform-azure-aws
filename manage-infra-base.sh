@@ -31,10 +31,10 @@ fi
 if [[ "${ACTION}" == "undeploy" ]]; then
   if kubectl config get-contexts -o name 2>/dev/null | grep -qx "${CONTEXT}"; then
     echo "==> Phase 1/3: destroy ArgoCD (terraform)"
-    "${SCRIPT_DIR}/argocd-terraform-repo/terraform-kind.sh" destroy
+    "${SCRIPT_DIR}/05.argocd-terraform-repo/terraform-kind.sh" destroy
 
     echo "==> Phase 2/3: destroy terraform infra"
-    "${SCRIPT_DIR}/terraform-infra-repo/terraform-kind.sh" destroy
+    "${SCRIPT_DIR}/04.terraform-infra-repo/terraform-kind.sh" destroy
   else
     echo "==> Context '${CONTEXT}' not found, skipping terraform destroy"
   fi
@@ -56,12 +56,12 @@ if [[ "${ACTION}" == "plan" ]]; then
 fi
 
 echo "==> Phase 1/3: create/start kind cluster '${CLUSTER}'"
-"${SCRIPT_DIR}/create-cluster.sh"
+"${SCRIPT_DIR}/00.kind/create-cluster.sh"
 
 echo "==> Phase 2/3: terraform infra (${TF_ACTION})"
-"${SCRIPT_DIR}/terraform-infra-repo/terraform-kind.sh" "${TF_ACTION}"
+"${SCRIPT_DIR}/04.terraform-infra-repo/terraform-kind.sh" "${TF_ACTION}"
 
 echo "==> Phase 3/3: deploy ArgoCD (${TF_ACTION})"
-"${SCRIPT_DIR}/argocd-terraform-repo/terraform-kind.sh" "${TF_ACTION}"
+"${SCRIPT_DIR}/05.argocd-terraform-repo/terraform-kind.sh" "${TF_ACTION}"
 
 echo "==> Done. Open ArgoCD: kubectl -n argocd port-forward svc/argocd-server 8080:443, then https://localhost:8080 (user 'admin')"
