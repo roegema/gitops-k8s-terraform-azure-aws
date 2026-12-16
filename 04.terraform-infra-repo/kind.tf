@@ -22,67 +22,6 @@ provider "kubernetes" {
   config_context = var.kube_context
 }
 
-provider "helm" {
-  kubernetes {
-    config_path    = "~/.kube/config"
-    config_context = var.kube_context
-  }
-}
-
-resource "kubernetes_namespace" "ingress" {
-  metadata {
-    name = "traefik"
-  }
-}
-
-resource "helm_release" "traefik" {
-  name       = "traefik"
-  namespace  = kubernetes_namespace.ingress.metadata[0].name
-  repository = "https://traefik.github.io/charts"
-  chart      = "traefik"
-  version    = "43.3.0"
-  wait       = true
-  timeout    = 300
-  skip_crds  = true
-
-  values = [yamlencode({
-    ingressClass = {
-      enabled        = true
-      isDefaultClass = false
-      name           = "traefik"
-    }
-    providers = {
-      kubernetesCRD = {
-        enabled = false
-      }
-    }
-    nodeSelector = {
-      ingress-ready = "true"
-    }
-    tolerations = [{
-      key      = "node-role.kubernetes.io/control-plane"
-      operator = "Exists"
-      effect   = "NoSchedule"
-    }]
-    ports = {
-      web = {
-        hostPort = 80
-      }
-      websecure = {
-        hostPort = 443
-      }
-    }
-    service = {
-      spec = {
-        type = "ClusterIP"
-      }
-    }
-    updateStrategy = {
-      type = "Recreate"
-    }
-  })]
-}
-
 resource "kubernetes_namespace" "demo" {
   metadata {
     name = "demo"
@@ -149,6 +88,8 @@ resource "kubernetes_service" "nginx" {
 }
 
 resource "kubernetes_ingress_v1" "nginx" {
+  count = var.traefik_enabled ? 1 : 0
+
   metadata {
     name      = "nginx"
     namespace = kubernetes_namespace.demo.metadata[0].name

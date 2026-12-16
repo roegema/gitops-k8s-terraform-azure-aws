@@ -26,6 +26,8 @@ Requirements: Docker running, `kind` and `kubectl` installed.
 
 Run `04.terraform-infra-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It runs `init` and then the chosen command for `kind.tf`. Terraform installs the Traefik Ingress controller and routes `http://demo.localhost/` to the demo NGINX service. HTTPS port 443 is available for future TLS routes; no certificate is configured.
 
+Traefik is enabled by default via `TRAEFIK_ENABLED` in `config.sh`; its Terraform resources and chart settings are in `traefik.tf` and `traefik-values.yaml`. Set `TRAEFIK_ENABLED="false"` and apply to remove Traefik, its namespace and the demo Ingress. The NGINX deployment and service remain, but the demo is no longer reachable through Traefik. Review the plan before applying: deleting the Traefik namespace also removes any other resources in it.
+
 Requirements: `tofu` or `terraform` installed, and the `kind-gitops-lab` context present (run `00.kind/create-cluster.sh` first).
 
 ## Deploy ArgoCD to kind

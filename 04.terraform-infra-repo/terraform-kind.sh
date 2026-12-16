@@ -6,6 +6,7 @@ source "${SCRIPT_DIR}/../config.sh"
 source "${SCRIPT_DIR}/../secrets.sh"
 source "${SCRIPT_DIR}/../shared.sh"
 export TF_VAR_kube_context="${CONTEXT}"
+export TF_VAR_traefik_enabled="${TRAEFIK_ENABLED}"
 
 ACTION="${1:-apply}"
 case "${ACTION}" in
