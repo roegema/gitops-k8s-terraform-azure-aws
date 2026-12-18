@@ -5,3 +5,6 @@ secrets.sh
 # Terraform state
 *.tfstate
 *.tfstate.*
+
+# Forked from course
+07.pipeline-supermario-repo

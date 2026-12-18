@@ -112,4 +112,4 @@ SetHeading "Phase 2/3: terraform infra (${TF_ACTION})"
 SetHeading "Phase 3/3: deploy ArgoCD (${TF_ACTION})"
 "${SCRIPT_DIR}/05.argocd-terraform-repo/terraform-kind.sh" "${TF_ACTION}"
 
-SetInfo "Done. Open ArgoCD: kubectl -n argocd port-forward svc/argocd-server 8080:443, then https://localhost:8080 (user 'admin')"
+SetInfo "Done. Open ArgoCD: https://${ARGOCD_HOST} (add '127.0.0.1 ${ARGOCD_HOST}' to /etc/hosts, user 'admin')"

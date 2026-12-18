@@ -6,6 +6,7 @@ source "${SCRIPT_DIR}/../config.sh"
 source "${SCRIPT_DIR}/../secrets.sh"
 source "${SCRIPT_DIR}/../shared.sh"
 export TF_VAR_kube_context="${CONTEXT}"
+export TF_VAR_argocd_host="${ARGOCD_HOST}"
 
 ACTION="${1:-apply}"
 case "${ACTION}" in
@@ -64,5 +65,5 @@ if [[ "${ACTION}" == "apply" ]]; then
   printf 'export ARGOCD_ADMIN_PASSWORD="%s"\n' "${password}" >> "${tmp}"
   mv "${tmp}" "${secrets}"
   SetInfo "ARGOCD_ADMIN_PASSWORD written to secrets.sh"
-  SetInfo "Open ArgoCD: kubectl -n argocd port-forward svc/argocd-server 8080:443, then https://localhost:8080 (user 'admin')"
+  SetInfo "Open ArgoCD: https://${ARGOCD_HOST} (add '127.0.0.1 ${ARGOCD_HOST}' to /etc/hosts, user 'admin')"
 fi

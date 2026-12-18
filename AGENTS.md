@@ -7,6 +7,7 @@ Single source for all agents (Copilot, Vibe, ...). `.github/copilot-instructions
 - Shell scripts: use `#!/usr/bin/env bash` with `set -euo pipefail`, and make them idempotent (check state before acting).
 - Every new shell script must be made executable (`chmod +x`).
 - Everything executable (scripts, Terraform, commands in the docs) must work on both macOS (this MacBook) and Linux Mint. Use portable Bash and POSIX tool options: no `sed -i`, `readlink -f`, `date -d`, `grep -P` or other GNU-only or BSD-only flags, and no hardcoded Homebrew or `apt` paths. Detect tools with `command -v` (for example `tofu` or `terraform`) instead of assuming one.
+- Terraform binary: OpenTofu (`tofu`) is the default on both platforms. On Linux Mint, a `terraform` alias for `tofu` exists in the interactive shell only; aliases do not expand in scripts, so scripts must check `tofu` first and fall back to `terraform` with `command -v`. Never hardcode the macOS Homebrew path in scripts or docs; use `tofu` or `terraform` in commands.
 - Phase scripts live in numbered folders (`00.kind`, `04.terraform-infra-repo`, `05.argocd-terraform-repo`); the numeric prefix is the phase order. New phases get the next fitting number.
 - Shared variables live in the repo-root `config.sh`. Scripts load it via `SCRIPT_DIR` (for example `${SCRIPT_DIR}/../config.sh` from a phase folder) and `source`, never by hardcoding values.
 - Every shell script in this repo must source `config.sh`. Do not hardcode values that `config.sh` defines (cluster name, context, and so on).

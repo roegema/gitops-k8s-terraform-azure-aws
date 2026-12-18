@@ -4,6 +4,12 @@ variable "kube_context" {
   default     = "kind-gitops-lab"
 }
 
+variable "argocd_host" {
+  description = "Hostname for the ArgoCD ingress"
+  type        = string
+  default     = "argocd.test.com"
+}
+
 provider "kubernetes" {
   config_path    = "~/.kube/config"
   config_context = var.kube_context

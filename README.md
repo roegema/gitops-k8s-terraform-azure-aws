@@ -42,4 +42,4 @@ The initial admin password is written to `ARGOCD_ADMIN_PASSWORD` in `secrets.sh`
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
 ```
 
-Open the UI with `kubectl -n argocd port-forward svc/argocd-server 8080:443`, then go to https://localhost:8080 (user `admin`).
+Open the UI at https://argocd.test.com (user `admin`). Add `127.0.0.1 argocd.test.com` to `/etc/hosts` first. Traefik serves it on port 80 through the `argocd-server` Ingress.
