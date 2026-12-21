@@ -1,4 +1,11 @@
+export DOCKER_USER="roegema"
 export CLUSTER="gitops-lab"
 export CONTEXT="kind-${CLUSTER}"
 export TRAEFIK_ENABLED="true"
 export ARGOCD_HOST="argocd.test.com"
+export ARC_CHART_VERSION="0.15.1"
+export ARC_CONTROLLER_NAMESPACE="arc-systems"
+export ARC_RUNNERS_NAMESPACE="arc-runners"
+export ARC_RUNNER_SCALE_SET_NAME="self-hosted"
+# Placeholder: replace with the repo (https://github.com/OWNER/REPO) or org (https://github.com/ORG) URL.
+export GITHUB_CONFIG_URL="https://github.com/OWNER/REPO"

@@ -7,7 +7,7 @@ Shell output formatting is shared through `shared.sh`.
 
 ## Run all phases at once
 
-Run `./manage-infra-base.sh [deploy|plan|stop|undeploy]` (default: `deploy`) from the repo root. `deploy` chains all phases in order: create the kind cluster, set up the cluster with Terraform, and deploy ArgoCD. `stop` stops the cluster's running Docker nodes without deleting them or destroying Terraform resources; run `deploy` to start them again. `undeploy` reverses everything: it destroys the ArgoCD and infra resources with Terraform and then deletes the kind cluster (`kind delete cluster`). All phases are idempotent, so re-running is safe.
+Run `./manage-infra-base.sh [deploy|plan|stop|undeploy]` (default: `deploy`) from the repo root. `deploy` chains all phases in order: create the kind cluster, set up the cluster with Terraform, deploy ArgoCD, and deploy the GitHub Actions Runner Controller. `stop` stops the cluster's running Docker nodes without deleting them or destroying Terraform resources; run `deploy` to start them again. `undeploy` reverses everything: it destroys the runner controller, ArgoCD and infra resources with Terraform and then deletes the kind cluster (`kind delete cluster`). All phases are idempotent, so re-running is safe.
 
 Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
 The `stop` action only requires Docker.
@@ -43,3 +43,11 @@ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.pas
 ```
 
 Open the UI at https://argocd.test.com (user `admin`). Add `127.0.0.1 argocd.test.com` to `/etc/hosts` first. Traefik serves it on port 80 through the `argocd-server` Ingress.
+
+## Deploy GitHub Actions Runner Controller
+
+Run `06.gha-runner/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It installs `gha-runner-scale-set-controller` in the `arc-systems` namespace and one runner scale set in `arc-runners`. The chart version, namespaces and runner label (`self-hosted`) are set in `config.sh`.
+
+Before the first apply, set `GITHUB_CONFIG_URL` in `config.sh` to your repo or org URL, and `GITHUB_TOKEN_RUNNERS` in `secrets.sh` to a GitHub PAT. The script stops with an error if either is missing or still a placeholder.
+
+Requirements: `tofu` or `terraform` installed, `kind-gitops-lab` context present, cluster running.

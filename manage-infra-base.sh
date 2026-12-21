@@ -71,16 +71,19 @@ if [[ "${ACTION}" == "undeploy" ]]; then
     exit 1
   fi
   if grep -Fxq -- "${CONTEXT}" <<< "${contexts}"; then
-    SetHeading "Phase 1/3: destroy ArgoCD (terraform)"
+    SetHeading "Phase 1/4: destroy GitHub Actions Runner Controller (terraform)"
+    "${SCRIPT_DIR}/06.gha-runner/terraform-kind.sh" destroy
+
+    SetHeading "Phase 2/4: destroy ArgoCD (terraform)"
     "${SCRIPT_DIR}/05.argocd-terraform-repo/terraform-kind.sh" destroy
 
-    SetHeading "Phase 2/3: destroy terraform infra"
+    SetHeading "Phase 3/4: destroy terraform infra"
     "${SCRIPT_DIR}/04.terraform-infra-repo/terraform-kind.sh" destroy
   else
     SetInfo "Context '${CONTEXT}' not found, skipping terraform destroy."
   fi
 
-  SetHeading "Phase 3/3: delete kind cluster '${CLUSTER}'"
+  SetHeading "Phase 4/4: delete kind cluster '${CLUSTER}'"
   if ! clusters=$(kind get clusters); then
     SetError "Could not list kind clusters."
     exit 1
@@ -103,13 +106,16 @@ else
   SetTopHeading "Deploy kind cluster '${CLUSTER}'"
 fi
 
-SetHeading "Phase 1/3: create/start kind cluster '${CLUSTER}'"
+SetHeading "Phase 1/4: create/start kind cluster '${CLUSTER}'"
 "${SCRIPT_DIR}/00.kind/create-cluster.sh"
 
-SetHeading "Phase 2/3: terraform infra (${TF_ACTION})"
+SetHeading "Phase 2/4: terraform infra (${TF_ACTION})"
 "${SCRIPT_DIR}/04.terraform-infra-repo/terraform-kind.sh" "${TF_ACTION}"
 
-SetHeading "Phase 3/3: deploy ArgoCD (${TF_ACTION})"
+SetHeading "Phase 3/4: deploy ArgoCD (${TF_ACTION})"
 "${SCRIPT_DIR}/05.argocd-terraform-repo/terraform-kind.sh" "${TF_ACTION}"
+
+SetHeading "Phase 4/4: deploy GitHub Actions Runner Controller (${TF_ACTION})"
+"${SCRIPT_DIR}/06.gha-runner/terraform-kind.sh" "${TF_ACTION}"
 
 SetInfo "Done. Open ArgoCD: https://${ARGOCD_HOST} (add '127.0.0.1 ${ARGOCD_HOST}' to /etc/hosts, user 'admin')"
