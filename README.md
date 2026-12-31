@@ -1,53 +1,44 @@
 # Udemy course 'GitOps with Kubernetes (K8S), Terraform, Azure and AWS'
 
-Shared variables (`CLUSTER`, `CONTEXT`) are defined in `config.sh` and sourced by every script. Passwords and tokens go in the git-ignored `secrets.sh`, which is also sourced by every script. Copy `secrets.sh.example` to `secrets.sh` to start.
+## Shared platform integration
 
-All scripts are written to work on both macOS and Linux Mint.
-Shell output formatting is shared through `shared.sh`.
+The shared-platform integration is in progress on the clean Kind cluster running Kubernetes `v1.37`. The standalone `gitops-lab` Kind cluster and its active Terraform phases have been removed. The `local-k8s-platform` repository is authoritative for shared platform configuration, lifecycle, and integration status; this project owns its GitHub Actions runner scale set and SonarQube workload, while the platform owns the shared ARC controller and cluster lifecycle. Verify project deployment and runner behavior before considering integration complete.
 
-## Run all phases at once
+The historical course material under `.asecurityguru/` is retained. The local `pipeline-supermario-repo` symlink points to an independent checkout and is ignored here; do not use that local path as an Argo CD source.
 
-Run `./manage-infra-base.sh [deploy|plan|stop|undeploy]` (default: `deploy`) from the repo root. `deploy` chains all phases in order: create the kind cluster, set up the cluster with Terraform, deploy ArgoCD, and deploy the GitHub Actions Runner Controller. `stop` stops the cluster's running Docker nodes without deleting them or destroying Terraform resources; run `deploy` to start them again. `undeploy` reverses everything: it destroys the runner controller, ArgoCD and infra resources with Terraform and then deletes the kind cluster (`kind delete cluster`). All phases are idempotent, so re-running is safe.
+The active Super Mario workflow targets the project-owned `gitops-supermario` runner scale set (`minRunners: 0`, `maxRunners: 1`), so ARC creates a pod only when a job is queued. Its project-local runner image is based on `ghcr.io/actions/actions-runner:2.339.1`, adds `dirmngr`, and exposes the bundled Node 24 runtime on `PATH` for Sonar's JavaScript analyzer. GitHub-hosted runners cannot resolve the local SonarQube Service. Build and load the image into Kind with `./cluster-config/images/supermario-runner/build-and-load.sh` before deploying the scale set. Repeat this after recreating the Kind cluster. The end-to-end workflow has completed successfully, and its analysis results are visible in the local SonarQube project.
 
-Requirements: Docker running, `kind`, `kubectl` and `tofu` (or `terraform`) installed.
-The `stop` action only requires Docker.
+## Requirements
 
-## Create kind cluster
+Deploy requires the shared platform to be running with Argo CD and its ARC controller healthy, plus `kubectl`, `jq`, `mkcert`, and `openssl`. `plan` and `undeploy` require a reachable `kind-devops` context. This project does not create, stop, or delete Kind clusters and does not install shared controllers.
 
-Run `00.kind/create-cluster.sh`. It creates the `gitops-lab` kind cluster using `00.kind/kind.yaml`, or starts it if it already exists, and sets the kube context to `kind-gitops-lab`. This step does not run Terraform.
+Copy `secrets.sh.example` to the ignored `secrets.sh` and set `SMAPP_GITHUB_TOKEN_RUNNER` to a token scoped to the repository in `GITHUB_CONFIG_URL`. The token stays in this project; never put it in tracked configuration or logs.
 
-Before starting the target cluster, the script stops the Docker nodes of all other kind clusters without deleting them. This also happens when running `./manage-infra-base.sh plan`; restart the other clusters when needed.
+## Commands
 
-New clusters map localhost ports 80 and 443 to the control-plane node for ingress. These ports must be available; rootless Docker may require additional configuration for ports below 1024. Existing clusters do not acquire new port mappings: recreate the cluster after backing up any data that must be kept.
+Run the project manager directly:
 
-Requirements: Docker running, `kind` and `kubectl` installed.
-
-## Setup cluster with terraform
-
-Run `04.terraform-infra-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It runs `init` and then the chosen command for `kind.tf`. Terraform installs the Traefik Ingress controller and routes `http://demo.localhost/` to the demo NGINX service. HTTPS port 443 is available for future TLS routes; no certificate is configured.
-
-Traefik is enabled by default via `TRAEFIK_ENABLED` in `config.sh`; its Terraform resources and chart settings are in `traefik.tf` and `traefik-values.yaml`. Set `TRAEFIK_ENABLED="false"` and apply to remove Traefik, its namespace and the demo Ingress. The NGINX deployment and service remain, but the demo is no longer reachable through Traefik. Review the plan before applying: deleting the Traefik namespace also removes any other resources in it.
-
-Requirements: `tofu` or `terraform` installed, and the `kind-gitops-lab` context present (run `00.kind/create-cluster.sh` first).
-
-## Deploy ArgoCD to kind
-
-Run `05.argocd-terraform-repo/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It installs ArgoCD in the `argocd` namespace and patches `argocd-server` to `NodePort`.
-
-Requirements: same as the Terraform step above, with the cluster running.
-
-The initial admin password is written to `ARGOCD_ADMIN_PASSWORD` in `secrets.sh` on apply. To read it again:
-
-```
-kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+```bash
+./manage-project-cluster.sh plan
+./manage-project-cluster.sh deploy
+./manage-project-cluster.sh undeploy
 ```
 
-Open the UI at https://argocd.test.com (user `admin`). Add `127.0.0.1 argocd.test.com` to `/etc/hosts` first. Traefik serves it on port 80 through the `argocd-server` Ingress.
+Or select the project from the shared platform manager:
 
-## Deploy GitHub Actions Runner Controller
+```bash
+./manage-base-cluster.sh plan --with-project gitops
+./manage-base-cluster.sh deploy --with-project gitops
+```
 
-Run `06.gha-runner/terraform-kind.sh [plan|apply|destroy]` (default: `apply`). It installs `gha-runner-scale-set-controller` in the `arc-systems` namespace and one runner scale set in `arc-runners`. The chart version, namespaces and runner label (`self-hosted`) are set in `config.sh`.
+The project is opt-in and disabled by default in platform `config.sh`. Project `undeploy` removes its owned runner and SonarQube Applications and labelled secrets; it retains both namespaces, the SonarQube PVC, and the shared ARC controller. The platform manager alone controls cluster lifecycle.
 
-Before the first apply, set `GITHUB_CONFIG_URL` in `config.sh` to your repo or org URL, and `GITHUB_TOKEN_RUNNERS` in `secrets.sh` to a GitHub PAT. The script stops with an error if either is missing or still a placeholder.
+## Local SonarQube
 
-Requirements: `tofu` or `terraform` installed, `kind-gitops-lab` context present, cluster running.
+The project manager deploys SonarQube Community Build as a project-owned Argo CD Application in `gitops-sonarqube`, using the shared Traefik ingress and `local-path` storage. Its embedded H2 database and local PVC are for this development environment, not production. The SonarQube PVC is retained by project `undeploy`; deleting the shared Kind cluster can still destroy its data. Access the UI at `https://sonarqube.test.com` after mapping that hostname to `127.0.0.1` in `/etc/hosts`.
+
+Create the SonarQube project with key `gitopsdevsecopspipeline`, generate an analysis token, and add it to the Super Mario repository's GitHub Actions secrets as `SONAR_TOKEN`. The workflow sets `SONAR_HOST_URL` to `http://sonarqube.gitops-sonarqube.svc.cluster.local:9000`; no public or cloud Sonar host is required. The official scan action downloads the scanner. Its signature verification requires `gpg` and `dirmngr` in the runner image; verify those tools are available before the first workflow run. No Sonar binaries are baked into the runner image.
+
+## Local repository layout
+
+The platform checkout contains an ignored link to this independent project checkout. Preserve the local repository links and verify their targets before running project scripts; cloning does not recreate ignored links. GitHub-hosted Argo sources use remote chart repositories, not local symlinks.

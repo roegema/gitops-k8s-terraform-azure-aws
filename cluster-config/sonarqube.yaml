@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: "@@GITOPS_SONAR_APP_NAME@@"
+  namespace: "@@NS_ARGOCD@@"
+  labels:
+    app.kubernetes.io/managed-by: "@@GITOPS_PROJECT_OWNER@@"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://SonarSource.github.io/helm-chart-sonarqube
+    chart: sonarqube
+    targetRevision: "@@GITOPS_SONAR_CHART_VERSION@@"
+    helm:
+      releaseName: "@@GITOPS_SONAR_RELEASE_NAME@@"
+      values: |
+        fullnameOverride: "@@GITOPS_SONAR_SERVICE_NAME@@"
+        community:
+          enabled: true
+        tests:
+          enabled: false
+        monitoringPasscodeSecretName: "@@GITOPS_SONAR_MONITORING_SECRET@@"
+        monitoringPasscodeSecretKey: monitoringPasscode
+        persistence:
+          enabled: true
+          storageClass: "@@GITOPS_SONAR_STORAGE_CLASS@@"
+          size: 5Gi
+          annotations:
+            argocd.argoproj.io/sync-options: Delete=false
+        ingress:
+          enabled: true
+          ingressClassName: traefik
+          hosts:
+            - name: "@@GITOPS_SONAR_HOST@@"
+              path: /
+          tls:
+            - secretName: "@@GITOPS_SONAR_TLS_SECRET@@"
+              hosts:
+                - "@@GITOPS_SONAR_HOST@@"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "@@GITOPS_SONAR_NAMESPACE@@"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

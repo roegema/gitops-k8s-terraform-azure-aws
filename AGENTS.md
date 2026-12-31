@@ -7,12 +7,23 @@ Single source for all agents (Copilot, Vibe, ...). `.github/copilot-instructions
 - Shell scripts: use `#!/usr/bin/env bash` with `set -euo pipefail`, and make them idempotent (check state before acting).
 - Every new shell script must be made executable (`chmod +x`).
 - Everything executable (scripts, Terraform, commands in the docs) must work on both macOS (this MacBook) and Linux Mint. Use portable Bash and POSIX tool options: no `sed -i`, `readlink -f`, `date -d`, `grep -P` or other GNU-only or BSD-only flags, and no hardcoded Homebrew or `apt` paths. Detect tools with `command -v` (for example `tofu` or `terraform`) instead of assuming one.
-- Terraform binary: OpenTofu (`tofu`) is the default on both platforms. On Linux Mint, a `terraform` alias for `tofu` exists in the interactive shell only; aliases do not expand in scripts, so scripts must check `tofu` first and fall back to `terraform` with `command -v`. Never hardcode the macOS Homebrew path in scripts or docs; use `tofu` or `terraform` in commands.
-- Phase scripts live in numbered folders (`00.kind`, `04.terraform-infra-repo`, `05.argocd-terraform-repo`); the numeric prefix is the phase order. New phases get the next fitting number.
+- The shared platform is the sole owner of Kind, Traefik, Argo CD, and the ARC controller. Project scripts must not create, stop, or delete the shared cluster or install shared controllers.
+- The old active standalone cluster and Terraform phase folders are removed. Keep `.asecurityguru/` as historical course material; do not delete or rewrite it as part of project integration.
 - Shared variables live in the repo-root `config.sh`. Scripts load it via `SCRIPT_DIR` (for example `${SCRIPT_DIR}/../config.sh` from a phase folder) and `source`, never by hardcoding values.
-- Every shell script in this repo must source `config.sh`. Do not hardcode values that `config.sh` defines (cluster name, context, and so on).
-- Passwords and tokens go only in the repo-root `secrets.sh`, which is git-ignored. Every script sources it too. Never put secrets in `config.sh` or any tracked file.
-- All variables from `config.sh` are used everywhere: Terraform, and any other config or files we create. Terraform wrapper scripts export them as `TF_VAR_<name>`, and Terraform files declare matching `variable` blocks with the same name.
+- Project managers load platform config, optional platform secrets, and platform helpers first, then project config, optional project secrets, and project helpers. They preserve the shared cluster identity and shared GitHub/Docker accounts.
+- The GitOps project owns its runner scale set and runner token; the shared platform owns the controller. Keep `SMAPP_GITHUB_TOKEN_RUNNER` in the ignored project `secrets.sh`; never put credentials in tracked files, command arguments, Terraform state, or logs.
+- Project settings belong in the project-root `config.sh` and must be consumed by its manager or rendered manifests. The runner chart version and controller namespace come from the shared platform config.
 - Check preconditions (Docker running, required tools installed, kube context present) and exit with a clear error on failure.
 - Update the repo-root `README.md` on every change, not only when scripts are added or renamed.
-- The repo-root `manage-infra-base.sh` chains all phases (cluster, infra, ArgoCD) for `deploy`, stops cluster nodes without deleting resources for `stop`, and tears everything down for `undeploy`; add every new phase script to it in the right order.
+- `manage-project-cluster.sh` supports project-only `plan`, `deploy`, and `undeploy`; project `stop` is unsupported. Undeploy only owned Argo CD Applications and labelled project secrets, retaining namespaces and the shared ARC controller.
+
+## Secret protection
+
+- Never read, open, inspect, or display any `secrets.sh` file.
+- If a `secrets.sh` file is already open in an editor tab, treat its contents as off-limits: do not read, quote, summarize, send to AI, or use them as context; leave the file untouched.
+- Treat all `secrets.sh` files as strictly off-limits, including
+  those in subrepositories and symlinked directories.
+- Never include secret values in AI context, logs, or terminal output.
+- Do not use `cat`, `grep`, `sed`, or similar commands to inspect
+  secret files.
+- Do not modify or rotate credentials without explicit user approval.

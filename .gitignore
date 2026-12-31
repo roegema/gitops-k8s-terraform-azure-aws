@@ -6,5 +6,5 @@ secrets.sh
 *.tfstate
 *.tfstate.*
 
-# Forked from course
-07.pipeline-supermario-repo
+# Local application checkout
+/pipeline-supermario-repo

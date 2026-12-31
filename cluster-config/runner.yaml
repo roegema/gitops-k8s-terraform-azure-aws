@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gitops-runner
+  namespace: "@@NS_ARGOCD@@"
+  labels:
+    app.kubernetes.io/managed-by: "@@GITOPS_PROJECT_OWNER@@"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/actions/actions-runner-controller-charts
+    chart: gha-runner-scale-set
+    targetRevision: "@@GITOPS_RUNNER_CHART_VERSION@@"
+    helm:
+      values: |
+        githubConfigUrl: "@@GITHUB_CONFIG_URL@@"
+        githubConfigSecret: "@@GITOPS_RUNNER_SECRET@@"
+        runnerScaleSetName: "@@GITOPS_RUNNER_SCALE_SET_NAME@@"
+        minRunners: 0
+        maxRunners: 1
+        controllerServiceAccount:
+          namespace: "@@GITOPS_CONTROLLER_NAMESPACE@@"
+          name: arc-controller-gha-rs-controller
+        template:
+          spec:
+            containers:
+              - name: runner
+                image: "@@GITOPS_RUNNER_IMAGE@@"
+                command: ["/home/runner/run.sh"]
+                imagePullPolicy: IfNotPresent
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: "@@GITOPS_RUNNER_NAMESPACE@@"
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
